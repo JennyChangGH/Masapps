@@ -339,7 +339,7 @@ def edit_data(id):
                            kategori=kat, 
                            hashtag=tag, 
                            selected_hashtags=selected_tags)
-@app.route('/delete-data/<int:id>', methods=['GET'])
+@app.route('/delete-data/<int:id>', methods=['POST'])
 @login_required
 def delete_data(id):
     cur = mysql.connection.cursor()
