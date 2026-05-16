@@ -42,7 +42,12 @@
                                 <td>{{ k.id }}</td>
                                 <td><span class="badge bg-soft-primary text-primary px-3">{{ k.nama_kategori }}</span></td>
                                 <td class="text-center">
-                                    <button class="btn btn-light btn-sm text-danger border"><i class="fas fa-trash"></i></button>
+                                <form action="{{ url_for('delete_kategori', id=k.id) }}" method="POST" style="display:inline;"
+                                    onsubmit="return confirm('Yakin ingin menghapus kategori ini?')">
+                                    <button type="submit" class="btn btn-light btn-sm text-danger border">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
                                 </td>
                             </tr>
                             {% else %}

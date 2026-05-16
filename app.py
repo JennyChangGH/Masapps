@@ -168,6 +168,37 @@ def add_kategori():
     flash("Kategori berhasil ditambah!", "success")
     return redirect(url_for('kelola_kategori'))
 
+
+@app.route('/delete-kategori/<int:id>', methods=['POST'])
+@login_required
+def delete_kategori(id):
+    cur = mysql.connection.cursor()
+
+    cur.execute("SELECT nama_kategori FROM kategori WHERE id = %s", [id])
+    kategori = cur.fetchone()
+
+    if not kategori:
+        cur.close()
+        flash("Kategori tidak ditemukan.", "warning")
+        return redirect(url_for('kelola_kategori'))
+
+    nama_kategori = kategori['nama_kategori']
+
+    try:
+        cur.execute("DELETE FROM kategori WHERE id = %s", [id])
+        mysql.connection.commit()
+        flash(f"Kategori '{nama_kategori}' berhasil dihapus!", "success")
+
+    except Exception as e:
+        mysql.connection.rollback()
+        flash(f"Kategori '{nama_kategori}' tidak dapat dihapus karena masih digunakan oleh data berita.", "danger")
+        print("Error saat menghapus kategori:", e)
+
+    finally:
+        cur.close()
+
+    return redirect(url_for('kelola_kategori'))
+
 # --- CRUD HASHTAG ---
 @app.route('/kelola-hashtag')
 @login_required
