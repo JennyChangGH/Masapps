@@ -4,7 +4,7 @@ from werkzeug.utils import secure_filename
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_mysqldb import MySQL
 from functools import wraps
-from utils.auth_helper import verifikasi_login
+from utils.auth_helper import hash_password, verifikasi_login
 
 app = Flask(__name__)
 app.secret_key = 'secret_key_123'# agar session bisa dienkripsi
@@ -508,7 +508,7 @@ def kelola_user():
 def add_user():
     if request.method == 'POST':
         username = request.form['username']
-        password = request.form['password']
+        password = hash_password(request.form['password'])
         nama = request.form['nama_lengkap']
         role = request.form['role']
         
