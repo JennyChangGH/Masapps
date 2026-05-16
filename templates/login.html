@@ -14,6 +14,15 @@
                         <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" class="logo-login d-block mx-auto">
 
                         <h3 class="text-center mb-4">Login</h3>
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ category }} text-center" role="alert">
+                                        {{ message }}
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
                         {% if message %}
                             <div class="alert alert-info text-center" role="alert">
                                 {{ message }}
