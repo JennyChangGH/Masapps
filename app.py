@@ -225,40 +225,46 @@ def add_hashtag():
 @login_required
 def add_data():
     cur = mysql.connection.cursor()
+
     if request.method == 'POST':
         judul = request.form['judul']
         penulis = request.form['penulis']
         konten = request.form['konten']
         id_kat = request.form['id_kategori']
-        tags = request.form.getlist('hashtags') # Mengambil banyak hashtag
-        
-        file = request.files['gambar']
+        tags = request.form.getlist('hashtags')
+
+        file = request.files.get('gambar')
         filename = None
-        
-        if file:
+
+        if file and file.filename != '':
             filename = secure_filename(file.filename)
             file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        
-        cur = mysql.connection.cursor()
-        cur.execute("INSERT INTO berita (judul, penulis, konten, id_kategori, gambar) VALUES (%s, %s, %s, %s, %s)", 
-                    (judul, penulis, konten, id_kat, filename))
+
+        cur.execute("""
+            INSERT INTO berita (judul, penulis, konten, id_kategori, gambar)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (judul, penulis, konten, id_kat, filename))
+
         berita_id = cur.connection.insert_id()
 
-
-        # Simpan Hashtag ke Junction Table
         for tag_id in tags:
-            cur.execute("INSERT INTO berita_hashtag (berita_id, hashtag_id) VALUES (%s, %s)", (berita_id, tag_id))
-        
+            cur.execute(
+                "INSERT INTO berita_hashtag (berita_id, hashtag_id) VALUES (%s, %s)",
+                (berita_id, tag_id)
+            )
+
         mysql.connection.commit()
         cur.close()
+
         flash("Berita berhasil terbit!", "success")
         return redirect(url_for('dashboard'))
-    
-    # Ambil data kategori & hashtag untuk pilihan di form
+
     cur.execute("SELECT * FROM kategori")
     kat = cur.fetchall()
+
     cur.execute("SELECT * FROM hashtag")
     tag = cur.fetchall()
+
     cur.close()
     return render_template('add_data.html', kategori=kat, hashtag=tag)
 
