@@ -1,5 +1,6 @@
 import os
 import random
+import time
 from werkzeug.utils import secure_filename
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_mysqldb import MySQL
@@ -62,6 +63,12 @@ def login():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':
+        lock_until = session.get('login_lock_until')
+        if lock_until and time.time() < lock_until:
+            sisa = int(lock_until - time.time())
+            flash(f"Terlalu banyak percobaan login gagal. Coba lagi dalam {sisa} detik.", "danger")
+            return redirect(url_for('login'))
+        
         # 2. Ambil input dari form login
         user_input = request.form.get('username')
         pw_input = request.form.get('password')
@@ -69,8 +76,22 @@ def login():
 
         # 3. Validasi CAPTCHA terlebih dahulu
         # Mengonversi input captcha ke integer untuk dibandingkan dengan jawaban di session
-        if not user_captcha or int(user_captcha) != session.get('captcha_ans'):
-            flash("CAPTCHA salah! Silakan hitung kembali dengan teliti.", "danger")
+        try:
+            captcha_jawaban = int(user_captcha)
+        except (TypeError, ValueError):
+            captcha_jawaban = None
+
+        if captcha_jawaban != session.get('captcha_ans'):
+            session['login_failed_count'] = session.get('login_failed_count', 0) + 1
+
+            if session['login_failed_count'] >= 3:
+                session['login_lock_until'] = time.time() + 60
+                session['login_failed_count'] = 0
+                flash("Terlalu banyak percobaan login gagal. Login dikunci sementara selama 60 detik.", "danger")
+            else:
+                sisa_percobaan = 3 - session['login_failed_count']
+                flash(f"CAPTCHA salah! Sisa percobaan: {sisa_percobaan}", "danger")
+
             return redirect(url_for('login'))
 
         # 4. Cari data user di database berdasarkan username
@@ -82,6 +103,8 @@ def login():
         # 5. Memanggil fungsi verifikasi dari modul auth_helper
         # Memastikan fungsi di utils/auth_helper.py sudah diperbarui untuk menerima parameter user_data
         if verifikasi_login(user_input, pw_input, user_data):
+            session.pop('login_failed_count', None)
+            session.pop('login_lock_until', None)
             # 6. Mendaftarkan data ke dalam Session
             session['user_id'] = user_data['id']
             session['username'] = user_data['username']
@@ -91,7 +114,13 @@ def login():
             flash(f"Selamat datang, {user_data['nama_lengkap']}! Login berhasil.", "success")
             return redirect(url_for('dashboard'))
         else:
-            flash("Username atau Password salah!", "danger")
+            session['login_failed_count'] = session.get('login_failed_count', 0) + 1
+            if session['login_failed_count'] >= 3:
+                session['login_lock_until'] = time.time() + 60
+                session['login_failed_count'] = 0
+                flash("Terlalu banyak percobaan login gagal. Login dikunci sementara selama 60 detik.", "danger")
+            else:
+                flash("Username atau Password salah!", "danger")
             return redirect(url_for('login'))
 
     # 7. Logika GET (saat halaman pertama kali dibuka)
